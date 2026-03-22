@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hyeji's Job Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e0f;
+    --surface: #17171a;
+    --surface2: #1e1e23;
+    --border: #2a2a33;
+    --accent: #c9a96e;
+    --accent2: #e8c99a;
+    --text: #f0ede8;
+    --text2: #9e9a94;
+    --green: #4caf82;
+    --yellow: #e6b84a;
+    --red: #e05757;
+    --blue: #5b9cf6;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* Subtle grain */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0;
+  }
+
+  .header {
+    padding: 32px 48px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: baseline; gap: 16px;
+    position: relative; z-index: 1;
+  }
+
+  .header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px; font-weight: 700;
+    letter-spacing: 0.01em;
+    color: var(--accent);
+  }
+
+  .header span {
+    font-size: 13px; color: var(--text2);
+    font-weight: 300;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: calc(100vh - 73px);
+    position: relative; z-index: 1;
+  }
+
+  /* LEFT PANEL */
+  .left-panel {
+    padding: 36px 40px;
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 24px;
+  }
+
+  .section-label {
+    font-size: 10px; font-weight: 600;
+    letter-spacing: 0.15em; text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+
+  .profile-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+
+  .profile-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px; font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .profile-title {
+    font-size: 12px; color: var(--accent);
+    font-weight: 500; margin-bottom: 12px;
+  }
+
+  .profile-tags {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .tag {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-size: 11px; color: var(--text2);
+  }
+
+  .tag.gold {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(201,169,110,0.08);
+  }
+
+  .profile-stat-row {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 8px; margin-top: 8px;
+  }
+
+  .stat-mini {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+
+  .stat-mini-val {
+    font-size: 15px; font-weight: 600;
+    color: var(--accent2);
+  }
+
+  .stat-mini-lbl {
+    font-size: 10px; color: var(--text2);
+    margin-top: 2px;
+  }
+
+  textarea {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    line-height: 1.6;
+    padding: 16px;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+    min-height: 240px;
+  }
+
+  textarea:focus {
+    border-color: var(--accent);
+  }
+
+  textarea::placeholder { color: var(--text2); }
+
+  .prefs-row {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .pref-item label {
+    font-size: 11px; color: var(--text2);
+    display: block; margin-bottom: 5px;
+  }
+
+  .pref-item input, .pref-item select {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    padding: 8px 10px;
+    outline: none;
+  }
+
+  .pref-item input:focus, .pref-item select:focus {
+    border-color: var(--accent);
+  }
+
+  .pref-item select option { background: var(--surface2); }
+
+  .analyze-btn {
+    width: 100%;
+    background: var(--accent);
+    color: #0e0e0f;
+    border: none;
+    border-radius: 10px;
+    padding: 14px 24px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 600;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .analyze-btn:hover:not(:disabled) {
+    background: var(--accent2);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(201,169,110,0.25);
+  }
+
+  .analyze-btn:disabled {
+    opacity: 0.5; cursor: not-allowed; transform: none;
+  }
+
+  /* RIGHT PANEL */
+  .right-panel {
+    padding: 36px 40px;
+    overflow-y: auto;
+  }
+
+  .empty-state {
+    height: 100%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 12px; text-align: center;
+    opacity: 0.4;
+  }
+
+  .empty-icon {
+    font-size: 48px; margin-bottom: 8px;
+  }
+
+  .empty-state h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+  }
+
+  .empty-state p { font-size: 13px; color: var(--text2); }
+
+  /* RESULTS */
+  .result-header {
+    margin-bottom: 28px;
+  }
+
+  .result-company {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px; font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .result-role {
+    font-size: 14px; color: var(--accent);
+    margin-top: 4px;
+  }
+
+  /* Score Cards */
+  .scores-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 12px; margin-bottom: 28px;
+  }
+
+  .score-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .score-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0;
+    width: 3px; height: 100%;
+    border-radius: 12px 0 0 12px;
+  }
+
+  .score-card.green::before { background: var(--green); }
+  .score-card.yellow::before { background: var(--yellow); }
+  .score-card.red::before { background: var(--red); }
+  .score-card.blue::before { background: var(--blue); }
+
+  .score-label {
+    font-size: 10px; font-weight: 600;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--text2); margin-bottom: 8px;
+  }
+
+  .score-value {
+    font-family: 'Playfair Display', serif;
+    font-size: 36px; font-weight: 900;
+    line-height: 1;
+  }
+
+  .score-card.green .score-value { color: var(--green); }
+  .score-card.yellow .score-value { color: var(--yellow); }
+  .score-card.red .score-value { color: var(--red); }
+  .score-card.blue .score-value { color: var(--blue); }
+
+  .score-sub {
+    font-size: 11px; color: var(--text2);
+    margin-top: 4px;
+  }
+
+  /* Sections */
+  .result-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 14px;
+  }
+
+  .result-section h3 {
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 14px;
+  }
+
+  .result-section p {
+    font-size: 13px; line-height: 1.7;
+    color: var(--text2);
+  }
+
+  .list-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    font-size: 13px; line-height: 1.6;
+    color: var(--text2);
+    margin-bottom: 8px;
+  }
+
+  .list-item .dot {
+    width: 5px; height: 5px;
+    border-radius: 50%; flex-shrink: 0;
+    margin-top: 7px;
+  }
+
+  .dot.green { background: var(--green); }
+  .dot.yellow { background: var(--yellow); }
+  .dot.red { background: var(--red); }
+
+  .verdict-banner {
+    background: linear-gradient(135deg, rgba(201,169,110,0.1), rgba(201,169,110,0.05));
+    border: 1px solid rgba(201,169,110,0.3);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 14px;
+    text-align: center;
+  }
+
+  .verdict-emoji { font-size: 32px; margin-bottom: 8px; }
+
+  .verdict-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px; font-weight: 700;
+    color: var(--accent2);
+    margin-bottom: 6px;
+  }
+
+  .verdict-sub { font-size: 12px; color: var(--text2); }
+
+  /* Loading */
+  .loading-state {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    height: 100%; gap: 16px;
+  }
+
+  .loading-dots {
+    display: flex; gap: 8px;
+  }
+
+  .loading-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+
+  .loading-dot:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.3; transform: scale(0.8); }
+    50% { opacity: 1; transform: scale(1); }
+  }
+
+  .loading-msg {
+    font-size: 13px; color: var(--text2);
+    font-style: italic;
+  }
+
+  /* History */
+  .history-section {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .history-item {
+    display: flex; align-items: center;
+    gap: 10px; padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+    margin-bottom: 4px;
+  }
+
+  .history-item:hover { background: var(--surface); }
+
+  .history-score {
+    width: 32px; height: 32px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .history-info { flex: 1; }
+  .history-name { font-size: 12px; font-weight: 500; }
+  .history-role { font-size: 11px; color: var(--text2); }
+  .history-date { font-size: 10px; color: var(--text2); }
+
+  .clear-btn {
+    background: none; border: none;
+    color: var(--text2); font-size: 11px;
+    cursor: pointer; padding: 4px 8px;
+    border-radius: 4px;
+    transition: color 0.15s;
+  }
+  .clear-btn:hover { color: var(--red); }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .left-panel { border-right: none; border-bottom: 1px solid var(--border); }
+    .header { padding: 20px 24px; }
+    .left-panel, .right-panel { padding: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>✦ Job Analyzer</h1>
+  <span>Hyeji Kim · Marketing & Project Manager</span>
+</div>
+
+<div class="layout">
+  <!-- LEFT PANEL -->
+  <div class="left-panel">
+
+    <!-- Profile Summary -->
+    <div>
+      <div class="section-label">내 프로필</div>
+      <div class="profile-card">
+        <div class="profile-name">Hyeji Kim</div>
+        <div class="profile-title">Marketing & Project Manager · Dubai, UAE</div>
+        <div class="profile-tags">
+          <span class="tag gold">PMP®</span>
+          <span class="tag gold">PRINCE2®</span>
+          <span class="tag">9+ Years</span>
+          <span class="tag">GCC/EMEA</span>
+          <span class="tag">Korean · English · Chinese</span>
+        </div>
+        <div class="profile-stat-row">
+          <div class="stat-mini">
+            <div class="stat-mini-val">USD 7M+</div>
+            <div class="stat-mini-lbl">파이프라인 성과</div>
+          </div>
+          <div class="stat-mini">
+            <div class="stat-mini-val">6,800+</div>
+            <div class="stat-mini-lbl">B2B 미팅 실적</div>
+          </div>
+          <div class="stat-mini">
+            <div class="stat-mini-val">USD 1M+</div>
+            <div class="stat-mini-lbl">예산 운용 경험</div>
+          </div>
+          <div class="stat-mini">
+            <div class="stat-mini-val">40+</div>
+            <div class="stat-mini-lbl">파트너사 관리</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- JD Input -->
+    <div>
+      <div class="section-label">JD 붙여넣기</div>
+      <textarea id="jdInput" placeholder="링크드인에서 복사한 JD 전체를 여기에 붙여넣으세요...&#10;&#10;회사명, 직책, 요구사항, 직무 내용 등을 포함할수록 분석이 정확해요."></textarea>
+    </div>
+
+    <!-- Preferences -->
+    <div>
+      <div class="section-label">희망 조건 (선택)</div>
+      <div class="prefs-row">
+        <div class="pref-item">
+          <label>희망 연봉 (USD/년)</label>
+          <input type="text" id="prefSalary" placeholder="예: 120,000" value="120,000">
+        </div>
+        <div class="pref-item">
+          <label>희망 근무지</label>
+          <input type="text" id="prefLocation" placeholder="예: Dubai, Remote" value="Dubai, UAE">
+        </div>
+        <div class="pref-item">
+          <label>회사 규모 선호</label>
+          <select id="prefSize">
+            <option value="any">상관없음</option>
+            <option value="startup">스타트업 (1~100명)</option>
+            <option value="mid" selected>미드사이즈 (100~1000명)</option>
+            <option value="large">대기업 (1000명+)</option>
+          </select>
+        </div>
+        <div class="pref-item">
+          <label>추가 메모</label>
+          <input type="text" id="prefNote" placeholder="예: 원격 필수, 비자 스폰서">
+        </div>
+      </div>
+    </div>
+
+    <button class="analyze-btn" id="analyzeBtn" onclick="analyze()">
+      ✦ 지원 분석 시작
+    </button>
+
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel" id="rightPanel">
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">◎</div>
+      <h3>JD를 붙여넣어 주세요</h3>
+      <p>왼쪽에 JD를 입력하면<br>적합도, 급여, 안정성, 통과 가능성을<br>자동으로 분석해 드려요</p>
+    </div>
+
+    <div id="loadingState" style="display:none; height:100%;">
+      <div class="loading-state">
+        <div class="loading-dots">
+          <div class="loading-dot"></div>
+          <div class="loading-dot"></div>
+          <div class="loading-dot"></div>
+        </div>
+        <div class="loading-msg" id="loadingMsg">JD 분석 중...</div>
+      </div>
+    </div>
+
+    <div id="resultState" style="display:none;">
+      <!-- Results injected here -->
+    </div>
+  </div>
+</div>
+
+<script>
+const PROFILE = `
+이름: Hyeji Kim
+위치: Dubai, UAE
+연락처: (+971) 58 501 6436 | hyejikim819@gmail.com
+링크드인: linkedin.com/in/hyejikim819
+
+경력 요약: 9년+ 경력의 마케팅 & 프로젝트 매니저. GCC/EMEA 지역에서 이벤트 마케팅, B2B 채널 마케팅, 목적지 마케팅, 프로젝트 관리 등 다양한 포지션으로 활동.
+
+현재 직장: Korea National Tourism Organization (KNTO) Dubai - Project Manager (2024년 3월~현재)
+- 연간 USD 1M+ 예산 운용
+- UAE, KSA, Qatar, Kuwait, Turkey, Egypt 등 6개국 멀티마켓 프로그램 관리
+- B2B 엑스포, 로드쇼, 페스티벌, 팸투어 등 25개 이상 국제 프로그램 딜리버리
+- 6,800+ B2B 미팅 생성, USD 7M+ 파이프라인 기여
+- Power BI 대시보드 구축, KPI/ROI 리포팅
+- 40+ 파트너사(항공사, OTA, 정부기관, 미디어) 관계 관리
+- KTO MENA YouTube 채널 400,000+ 구독자 (YouTube Silver Creator Award) 관리
+- Skyscanner, Wego 공동마케팅 캠페인 실행
+
+이전 경력:
+- UNODC (유엔마약범죄사무소) Abu Dhabi - Gender Specialist (UNV) (2022.06~2024.03)
+  : 고위급 지역 회의 및 정책 프로그램 조정, 실적 추적 프레임워크 개발
+- 충청남도청 홍성, 한국 - 지방공무원 (2018.08~2022.06)
+  : 국제협력·무역과, 여성가족정책과, 문화재과 근무
+  : 50개+ 중소기업 KPI 모니터링, 15개 시군 프로그램 운영, 19,000명+ 참여자 대상 프로그램 딜리버리
+- NSC Design Company - Project Manager (2015.03~2017.09)
+  : 정부지원 문화·관광 프로젝트 기획 및 실행
+
+핵심 성과:
+- ATM Dubai: 6,892 B2B 미팅, 108개 계약, USD 1.6M 확정 매출
+- Kuwait Health & Beauty Festa 2025: 25,000+ 방문객, 31개 MOU, USD 3M+ 예약
+- Qatar Tourism & Culture Festival: 20,000+ 방문객, USD 2.8M 매출
+- K-Tourism Roadshows (이스탄불·카이로·리야드): 435 미팅, 60+ 딜 진행중
+- Skyscanner 캠페인: USD 9,999 투자 → 93,611 리다이렉트, 13.72배 상승
+- Wego 캠페인: 6M 유니크 도달, 13.5M 노출, USD 225K 예약 가치
+
+보유 스킬:
+- 마케팅: B2B 캠페인, 이벤트 마케팅, 퍼포먼스 마케팅, 스폰서십, PR, 콘텐츠 마케팅
+- 디지털: 인스타그램, 유튜브, LinkedIn Ads, AdWords, 바이두, 웨이보, Meta광고
+- 분석: Power BI, Google Analytics, Excel 고급, 캠페인 ROI 분석
+- 프로젝트: PMP®, PRINCE2®, 예산관리, 리스크관리, 스테이크홀더 관리
+- CRM: Mailchimp, 내부 CRM 시스템
+- 크리에이티브: Adobe (Photoshop, Premiere Pro), Canva
+
+자격증: PMP® | PRINCE2® | Google Data Analytics
+언어: 한국어 (원어민), 영어 (유창), 중국어/만다린 (유창)
+
+학력:
+- MA, Socio-Cultural Anthropology, Durham University, UK (2011-2013)
+- FDPS Pre-Master Diploma, SOAS University of London (2010-2011)
+- BA, Diplomacy, Renmin University of China (2006-2010)
+
+선호 포지션: Marketing Manager, Event Marketing, B2B Marketing, Project Manager, Campaign Manager, Destination Marketing, Field Marketing Manager, Programme Manager 등
+`;
+
+const loadingMessages = [
+  "JD 구조 파악 중...",
+  "요구사항 분석 중...",
+  "혜지님 프로필과 매칭 중...",
+  "회사 정보 조사 중...",
+  "급여 데이터 비교 중...",
+  "서류 통과 가능성 계산 중...",
+  "최종 리포트 작성 중..."
+];
+
+let history = JSON.parse(localStorage.getItem('jd_history') || '[]');
+let msgInterval;
+
+function cycleMessages() {
+  let i = 0;
+  document.getElementById('loadingMsg').textContent = loadingMessages[0];
+  msgInterval = setInterval(() => {
+    i = (i + 1) % loadingMessages.length;
+    document.getElementById('loadingMsg').textContent = loadingMessages[i];
+  }, 1800);
+}
+
+async function analyze() {
+  const jd = document.getElementById('jdInput').value.trim();
+  if (!jd) { alert('JD를 먼저 붙여넣어 주세요!'); return; }
+
+  const salary = document.getElementById('prefSalary').value;
+  const location = document.getElementById('prefLocation').value;
+  const size = document.getElementById('prefSize').value;
+  const note = document.getElementById('prefNote').value;
+
+  const prefs = `희망연봉: ${salary} | 근무지: ${location} | 회사규모: ${size} | 기타: ${note || '없음'}`;
+
+  document.getElementById('analyzeBtn').disabled = true;
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('resultState').style.display = 'none';
+  document.getElementById('loadingState').style.display = 'flex';
+  cycleMessages();
+
+  const systemPrompt = `채용 전문가. JSON만 반환. 다른 텍스트 금지. 각 텍스트는 50자 이내로 간결하게.
+
+{"company":"회사명","role":"직책","jd_fit_score":85,"jd_fit_label":"높음","jd_fit_summary":"한줄요약","jd_fit_points":[{"type":"green","text":"강점1"},{"type":"green","text":"강점2"},{"type":"yellow","text":"주의1"},{"type":"red","text":"약점1"}],"salary_min":90000,"salary_max":130000,"salary_currency":"USD","salary_note":"급여근거","salary_vs":"적합","stability_score":78,"stability_label":"안정적","stability_summary":"안정성요약","stability_points":[{"type":"green","text":"긍정"},{"type":"yellow","text":"주의"}],"pass_score":72,"pass_label":"유망","pass_summary":"통과가능성근거","pass_tips":["팁1","팁2","팁3"],"verdict_emoji":"🟢","verdict_text":"지원 강력 추천","verdict_reason":"종합의견 2문장"}
+
+규칙: 점수0~100, verdict_emoji는 🟢🟡🔴중하나, 한국어, 급여는UAE시장기준`;
+
+  const userPrompt = `[지원자 프로필]
+${PROFILE}
+
+[희망 조건]
+${prefs}
+
+[분석할 JD]
+${jd}
+
+위 지원자의 프로필을 기반으로 이 JD를 분석해주세요.`;
+
+  try {
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 2000,
+        system: systemPrompt,
+        messages: [{ role: "user", content: userPrompt }]
+      })
+    });
+
+    const data = await response.json();
+    const raw = data.content.map(b => b.text || '').join('');
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const result = JSON.parse(clean);
+
+    clearInterval(msgInterval);
+    renderResult(result);
+
+    // Save to history
+    const histItem = {
+      id: Date.now(),
+      company: result.company,
+      role: result.role,
+      fitScore: result.jd_fit_score,
+      passScore: result.pass_score,
+      verdict: result.verdict_emoji,
+      date: new Date().toLocaleDateString('ko-KR')
+    };
+    history.unshift(histItem);
+    if (history.length > 20) history.pop();
+    localStorage.setItem('jd_history', JSON.stringify(history));
+
+  } catch (e) {
+    clearInterval(msgInterval);
+    document.getElementById('loadingState').style.display = 'none';
+    document.getElementById('resultState').style.display = 'block';
+    document.getElementById('resultState').innerHTML = `
+      <div style="text-align:center; padding: 40px; color: var(--text2);">
+        <div style="font-size:32px; margin-bottom:12px;">⚠️</div>
+        <p>분석 중 오류가 발생했어요.</p>
+        <p style="font-size:12px; margin-top:8px;">${e.message}</p>
+      </div>`;
+    document.getElementById('analyzeBtn').disabled = false;
+  }
+}
+
+function getScoreColor(score) {
+  if (score >= 75) return 'green';
+  if (score >= 50) return 'yellow';
+  return 'red';
+}
+
+function renderResult(r) {
+  document.getElementById('loadingState').style.display = 'none';
+  document.getElementById('analyzeBtn').disabled = false;
+
+  const fitColor = getScoreColor(r.jd_fit_score);
+  const stabilityColor = getScoreColor(r.stability_score);
+  const passColor = getScoreColor(r.pass_score);
+
+  const fitPoints = (r.jd_fit_points || []).map(p => `
+    <div class="list-item">
+      <div class="dot ${p.type}"></div>
+      <span>${p.text}</span>
+    </div>`).join('');
+
+  const stabilityPoints = (r.stability_points || []).map(p => `
+    <div class="list-item">
+      <div class="dot ${p.type}"></div>
+      <span>${p.text}</span>
+    </div>`).join('');
+
+  const passTips = (r.pass_tips || []).map((t, i) => `
+    <div class="list-item">
+      <div class="dot yellow"></div>
+      <span>${t}</span>
+    </div>`).join('');
+
+  const salaryMin = (r.salary_min || 0).toLocaleString();
+  const salaryMax = (r.salary_max || 0).toLocaleString();
+
+  const html = `
+    <div class="result-header">
+      <div class="result-company">${r.company || '회사명 불명'}</div>
+      <div class="result-role">${r.role || '직책 불명'}</div>
+    </div>
+
+    <div class="verdict-banner">
+      <div class="verdict-emoji">${r.verdict_emoji}</div>
+      <div class="verdict-text">${r.verdict_text}</div>
+      <div class="verdict-sub">${r.verdict_reason}</div>
+    </div>
+
+    <div class="scores-grid">
+      <div class="score-card ${fitColor}">
+        <div class="score-label">JD 적합도</div>
+        <div class="score-value">${r.jd_fit_score}<span style="font-size:18px">%</span></div>
+        <div class="score-sub">${r.jd_fit_label}</div>
+      </div>
+      <div class="score-card blue">
+        <div class="score-label">예상 연봉</div>
+        <div class="score-value" style="font-size:20px; color:var(--blue);">${r.salary_currency} ${salaryMin}~${salaryMax}</div>
+        <div class="score-sub">${r.salary_vs}</div>
+      </div>
+      <div class="score-card ${stabilityColor}">
+        <div class="score-label">회사 안정성</div>
+        <div class="score-value">${r.stability_score}<span style="font-size:18px">%</span></div>
+        <div class="score-sub">${r.stability_label}</div>
+      </div>
+      <div class="score-card ${passColor}">
+        <div class="score-label">서류 통과 가능성</div>
+        <div class="score-value">${r.pass_score}<span style="font-size:18px">%</span></div>
+        <div class="score-sub">${r.pass_label}</div>
+      </div>
+    </div>
+
+    <div class="result-section">
+      <h3>JD 적합도 분석</h3>
+      <p style="margin-bottom:12px;">${r.jd_fit_summary}</p>
+      ${fitPoints}
+    </div>
+
+    <div class="result-section">
+      <h3>예상 급여 상세</h3>
+      <p>${r.salary_note}</p>
+    </div>
+
+    <div class="result-section">
+      <h3>회사 안정성</h3>
+      <p style="margin-bottom:12px;">${r.stability_summary}</p>
+      ${stabilityPoints}
+    </div>
+
+    <div class="result-section">
+      <h3>서류 통과 전략</h3>
+      <p style="margin-bottom:12px;">${r.pass_summary}</p>
+      ${passTips}
+    </div>
+
+    ${renderHistory()}
+  `;
+
+  document.getElementById('resultState').innerHTML = html;
+  document.getElementById('resultState').style.display = 'block';
+}
+
+function renderHistory() {
+  if (history.length < 2) return '';
+  const items = history.slice(1, 6).map(h => {
+    const bg = h.fitScore >= 75 ? 'rgba(76,175,130,0.15)' : h.fitScore >= 50 ? 'rgba(230,184,74,0.15)' : 'rgba(224,87,87,0.15)';
+    const color = h.fitScore >= 75 ? 'var(--green)' : h.fitScore >= 50 ? 'var(--yellow)' : 'var(--red)';
+    return `
+      <div class="history-item">
+        <div class="history-score" style="background:${bg}; color:${color}">${h.fitScore}%</div>
+        <div class="history-info">
+          <div class="history-name">${h.verdict} ${h.company}</div>
+          <div class="history-role">${h.role}</div>
+        </div>
+        <div class="history-date">${h.date}</div>
+      </div>`;
+  }).join('');
+
+  return `
+    <div class="history-section">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+        <div class="section-label" style="margin:0;">최근 분석 기록</div>
+        <button class="clear-btn" onclick="clearHistory()">기록 삭제</button>
+      </div>
+      ${items}
+    </div>`;
+}
+
+function clearHistory() {
+  history = [];
+  localStorage.setItem('jd_history', '[]');
+  document.getElementById('resultState').innerHTML = document.getElementById('resultState').innerHTML;
+}
+</script>
+</body>
+</html>
